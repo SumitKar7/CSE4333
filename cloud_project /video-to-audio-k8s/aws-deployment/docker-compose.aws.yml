@@ -1,0 +1,57 @@
+version: "3.9"
+
+services:
+  rabbitmq:
+    image: rabbitmq:3-management
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    restart: unless-stopped
+
+  storage-service:
+    build:
+      context: ../backend/storage-service
+      dockerfile: Dockerfile
+    ports:
+      - "9000:9000"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
+
+  upload-service:
+    build:
+      context: ../backend/upload-service
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      STORAGE_HOST: "http://storage-service:9000"
+      RABBIT_HOST: "rabbitmq"
+    depends_on:
+      - storage-service
+      - rabbitmq
+    restart: unless-stopped
+
+  converter-service:
+    build:
+      context: ../backend/converter-service
+      dockerfile: Dockerfile
+    environment:
+      STORAGE_HOST: "http://storage-service:9000"
+      RABBIT_HOST: "rabbitmq"
+    depends_on:
+      - storage-service
+      - rabbitmq
+    restart: unless-stopped
+
+volumes:
+  rabbitmq_data:
+
