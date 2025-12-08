@@ -1,0 +1,26 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: converter-service
+  namespace: video-app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: converter-service
+  template:
+    metadata:
+      labels:
+        app: converter-service
+    spec:
+      containers:
+        - name: converter-service
+          image: bpir8/converter-service:latest
+          imagePullPolicy: Always
+          env:
+            - name: RABBIT_HOST
+              value: "rabbitmq"
+            - name: STORAGE_URL
+              value: "http://storage-service:9000"
+          ports:
+            - containerPort: 5000
